@@ -1,0 +1,20 @@
+# Apptainer recipe: TRUBA's own miniconda container + the packages VocalPilot needs, packed into one .sif file.
+# Build it with build_container.sh (inside an interactive job, never on arf-ui: TRUBA rule).
+Bootstrap: localimage
+From: /arf/sw/containers/miniconda3/miniconda3-container.sif
+
+%post
+    # PyTorch for OLD-ENOUGH GPUs: akya-cuda = V100 (sm_70), barbun-cuda = P100 (sm_60).
+    # The newest PyTorch CUDA builds (CUDA 12.8+) dropped Volta/Pascal, so use the CUDA 12.6 build.
+    # gpu_check.sbatch prints torch.cuda.get_arch_list(): it must contain sm_70.
+    python -m pip install --no-cache-dir torch torchaudio --index-url https://download.pytorch.org/whl/cu126
+    # Audio, measurements and the data pipeline (same as on the Mac)
+    python -m pip install --no-cache-dir numpy scipy soundfile pyloudnorm pedalboard matplotlib
+    # The AI side: differentiable effects, pretrained audio encoders (CLAP / MERT via Hugging Face), losses
+    python -m pip install --no-cache-dir dasp-pytorch transformers auraloss nnAudio peft
+
+%environment
+    export PYTHONUNBUFFERED=1   # print training logs immediately (not in big chunks)
+
+%labels
+    Project VocalPilot (graduation project, Fenerbahce University)

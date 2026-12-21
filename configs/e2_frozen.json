@@ -1,0 +1,7 @@
+{
+ "_note": "Experiment E2, step 1: frozen CLAP Ear. Copy this file for every experiment and change one thing at a time.",
+ "ear": {"name": "laion/clap-htsat-unfused", "train_mode": "frozen"},
+ "brain": {"hidden": 256, "layers": 2, "dropout": 0.1},
+ "loss": {"loudness_weight": 0.1},
+ "train": {"epochs": 50, "batch_size": 16, "lr": 0.0003, "weight_decay": 0.01, "workers": 8}
+}

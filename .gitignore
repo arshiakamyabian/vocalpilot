@@ -1,0 +1,27 @@
+# Files that should never be uploaded to GitHub.
+# (Comments must be on their own line in this file.)
+
+# the installed libraries (rebuild any time with: uv sync)
+.venv/
+# Python's compiled cache
+__pycache__/
+# pytest's cache
+.pytest_cache/
+# macOS folder settings
+.DS_Store
+# audio files: large, and some may be private
+samples/
+
+# website outputs (mixes made by the server and the demo builder)
+web_runs/
+# datasets (large; downloaded by vocalpilot/data scripts)
+data/
+# training outputs (checkpoints, logs)
+runs/
+
+# personal notes for Claude Code (student number, private session notes): stays on this computer only
+CLAUDE.md
+# university forms (personal details)
+*.docx
+# Vercel link folder
+.vercel/

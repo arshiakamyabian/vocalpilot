@@ -1,0 +1,22 @@
+[project]
+name = "vocalpilot"
+version = "0.1.0"
+description = "One-button AI vocal mixer (graduation project)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy",
+    "scipy",
+    "soundfile",
+    "pyloudnorm",
+    "pedalboard",
+    "gradio",
+    "matplotlib",
+    "demucs>=4.1.0",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+# Let tests import the vocalpilot folder from the project root.
+pythonpath = ["."]

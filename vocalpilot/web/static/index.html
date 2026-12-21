@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- Basic page setup -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VocalPilot · VP-1</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- The header looks like the front panel of a rack unit: screws, model name, status LEDs -->
+  <header class="rack">
+    <span class="screw tl" aria-hidden="true"></span><span class="screw tr" aria-hidden="true"></span>
+    <span class="screw bl" aria-hidden="true"></span><span class="screw br" aria-hidden="true"></span>
+    <div class="brand">
+      <div class="wordmark">VOCALPILOT <span class="model">VP-1</span></div>
+      <div class="sub">ONE-BUTTON VOCAL MIX PROCESSOR · ADAPTS TO EVERY VOICE AND EVERY BEAT</div>
+    </div>
+    <!-- Live status of the three parts of the system, filled in from /api/status -->
+    <div class="leds" id="status-leds" aria-label="System status">
+      <div class="led-item" data-key="engine"><i class="led"></i><span>ENGINE</span><em>…</em></div>
+      <div class="led-item" data-key="model"><i class="led"></i><span>MODEL</span><em>…</em></div>
+      <div class="led-item" data-key="data"><i class="led"></i><span>DATA</span><em>…</em></div>
+    </div>
+  </header>
+
+  <!-- Section switches, numbered like the pages of an operating manual -->
+  <nav class="tabs" aria-label="Sections">
+    <a href="#demo" data-tab="demo"><b>01</b>DEMO</a>
+    <a href="#studio" data-tab="studio"><b>02</b>STUDIO</a>
+    <a href="#system" data-tab="system"><b>03</b>SYSTEM</a>
+    <a href="#research" data-tab="research"><b>04</b>RESEARCH</a>
+  </nav>
+
+  <main>
+    <!-- 01 DEMO: real songs, raw vocals vs. VocalPilot, at exactly the same loudness -->
+    <section id="demo" class="page" aria-labelledby="demo-h">
+      <div class="seam-grid demo-top">
+        <div class="panel sessions">
+          <h2 class="label" id="demo-h">SESSIONS</h2>
+          <p class="hint">Real songs (Farsi rap), recorded at home: raw vocal stems + beat.</p>
+          <ol class="session-list" id="session-list"><li class="empty">Loading…</li></ol>
+          <p class="hint small">Build demos: <code>uv run python -m vocalpilot.web.demo</code></p>
+        </div>
+        <div class="panel player-host" id="demo-player"></div>
+      </div>
+    </section>
+
+    <!-- 02 STUDIO: upload or record your own vocal, optional beat, four character knobs, one button -->
+    <section id="studio" class="page" aria-labelledby="studio-h">
+      <div class="seam-grid studio-top">
+        <div class="panel inputs">
+          <h2 class="label" id="studio-h">INPUTS</h2>
+          <div class="jack" id="vocal-drop" tabindex="0" role="button" aria-label="Add vocal tracks">
+            <span class="socket" aria-hidden="true"></span>
+            <div><b>VOCAL IN</b><span>Drop one or more vocal tracks, or click to choose. WAV, MP3, M4A, FLAC.</span></div>
+          </div>
+          <input type="file" id="vocal-file" accept="audio/*,.wav,.mp3,.m4a,.flac,.aif,.aiff,.ogg" multiple hidden>
+          <ul class="file-list" id="vocal-list"></ul>
+          <div class="rec-row">
+            <button class="hw small" id="rec-btn" aria-pressed="false"><i class="led"></i>REC</button>
+            <span class="mono" id="rec-time">00:00</span>
+            <span class="hint small">Record from the microphone</span>
+          </div>
+          <div class="jack" id="beat-drop" tabindex="0" role="button" aria-label="Add a beat">
+            <span class="socket" aria-hidden="true"></span>
+            <div><b>BEAT IN</b><span>Optional. With a beat, the vocal is fitted to it and set on top of it.</span></div>
+          </div>
+          <input type="file" id="beat-file" accept="audio/*,.wav,.mp3,.m4a,.flac,.aif,.aiff,.ogg" hidden>
+          <ul class="file-list" id="beat-list"></ul>
+        </div>
+        <div class="panel character">
+          <h2 class="label">CHARACTER</h2>
+          <p class="hint">Centre = <b>AUTO</b>: VocalPilot decides. Drag up/down, scroll, or use the arrow keys. Double-click resets.</p>
+          <div class="knobs" id="knobs"></div>
+          <label class="toggle">
+            <input type="checkbox" id="glue-toggle" checked>
+            <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+            <span><b>GLUE</b> ducked reverb + tempo delay + pocket in the beat</span>
+          </label>
+        </div>
+        <div class="panel go">
+          <h2 class="label">PROCESS</h2>
+          <button class="mix-button" id="mix-btn" disabled><span>MIX</span></button>
+          <div class="counter" aria-live="polite">
+            <span class="mono big" id="mix-clock">00.0</span>
+            <span id="mix-stage">Add a vocal to start</span>
+          </div>
+        </div>
+      </div>
+      <div class="panel player-host" id="studio-player" hidden></div>
+    </section>
+
+    <!-- 03 SYSTEM: how VocalPilot works, and what is live today vs. what training adds -->
+    <section id="system" class="page" aria-labelledby="system-h">
+      <div class="panel">
+        <h2 class="label" id="system-h">SIGNAL FLOW</h2>
+        <p class="lede">VocalPilot listens to the vocal, predicts every effect setting for <em>this</em> voice and <em>this</em> beat, applies them, then checks its own result.</p>
+        <div class="flow" id="flow">
+          <div class="block io"><b>IN</b><span>raw vocal<br>+ beat</span></div>
+          <div class="wire" aria-hidden="true"></div>
+          <div class="block" data-part="model"><i class="led"></i><b>EAR</b><span>Pretrained audio encoder (CLAP; MERT for comparison), fine-tuned. Turns the voice into an embedding.</span><em class="state"></em></div>
+          <div class="wire" aria-hidden="true"></div>
+          <div class="block" data-part="model"><i class="led"></i><b>BRAIN</b><span>Network built from scratch. Predicts every effect parameter from the embedding.</span><em class="state"></em></div>
+          <div class="wire" aria-hidden="true"></div>
+          <div class="block" data-part="engine"><i class="led"></i><b>HANDS</b><span>Vocal chain: high-pass, EQ, compressor, de-esser, saturation, level, space. Differentiable version for training.</span><em class="state"></em></div>
+          <div class="wire" aria-hidden="true"></div>
+          <div class="block" data-part="critic"><i class="led"></i><b>CRITIC</b><span>Measures the result against the target sound and corrects it, up to 3 rounds.</span><em class="state"></em></div>
+          <div class="wire" aria-hidden="true"></div>
+          <div class="block io"><b>OUT</b><span>mixed vocal<br>+ explanation</span></div>
+        </div>
+      </div>
+      <div class="seam-grid two">
+        <div class="panel">
+          <h2 class="label">TODAY</h2>
+          <p>The <b>Hands</b> run with settings chosen by measured rules: the thesis <b>baseline</b>. Every vocal is measured (loudness, tone, sibilance, dynamics) and the chain adapts its input gain, compressor threshold and de-essing to it; the beat is measured too, and the vocal is fitted to it.</p>
+          <ul class="ticks">
+            <li>Researched chain order and values (engineer interviews, mixing guides) + my own decisions</li>
+            <li>Beat-aware: heavy 808 → cleaner low end; vocal glued in with ducked reverb, tempo delay and a pocket</li>
+            <li>Multi-track sessions: lead sections, doubles, backing vocals found automatically</li>
+            <li>Reference matching: the target sound comes from songs I choose</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h2 class="label">AFTER TRAINING</h2>
+          <p>The <b>Ear + Brain</b> replace the rules: the network hears the voice and predicts the settings directly, so a muddy voice, a thin voice and a harsh voice each get their own treatment, not one preset nudged by thresholds.</p>
+          <ul class="ticks">
+            <li>Self-supervised: well-mixed vocals are damaged with random wrong settings; the model learns to restore them</li>
+            <li>The loss is computed on the final audio, so the error flows back through the effects (differentiable DSP)</li>
+            <li>Main results: frozen vs. fine-tuned encoder, audio loss vs. parameter loss, network size</li>
+            <li>Same engine API: the website keeps working when the model replaces the rules</li>
+          </ul>
+        </div>
+      </div>
+      <div class="panel">
+        <h2 class="label">TRAINING LOOP</h2>
+        <div class="loop">
+          <div class="step"><b>1</b>Well-mixed vocal stem<span>MUSDB18-HQ, MedleyDB</span></div>
+          <div class="step"><b>2</b>Random damage<span>wrong EQ, level, dynamics, sibilance</span></div>
+          <div class="step"><b>3</b>Ear → Brain<span>predict settings</span></div>
+          <div class="step"><b>4</b>Differentiable Hands<span>apply settings</span></div>
+          <div class="step accent"><b>5</b>Loss on audio<span>multi-resolution STFT + loudness vs. the original</span></div>
+          <div class="step"><b>6</b>Gradients<span>flow back through the effects into the Brain (and Ear)</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 RESEARCH: the thesis plan, the data, and why the training needs a GPU cluster -->
+    <section id="research" class="page" aria-labelledby="research-h">
+      <div class="seam-grid two">
+        <div class="panel">
+          <h2 class="label" id="research-h">WHY TRUBA</h2>
+          <p class="lede">Everything that runs without training is built and working. The thesis contribution, the trained model, needs a GPU.</p>
+          <table class="spec">
+            <tbody>
+              <tr><th>Laptop</th><td>MacBook Air M1, 8 GB RAM, no CUDA, ~7 GB free disk</td></tr>
+              <tr><th>Data</th><td>MUSDB18-HQ ≈ 30 GB unpacked + MedleyDB; stored and pre-processed on TRUBA</td></tr>
+              <tr><th>Runs</th><td>≈ 30–40 training runs (experiments × 3 seeds)</td></tr>
+              <tr><th>Per run</th><td>≈ 4–10 GPU-hours (fine-tuning an audio encoder through differentiable effects)</td></tr>
+              <tr><th>Total</th><td><b>≈ 150–300 GPU-hours</b>, one GPU per run, &lt; 100 GB storage (estimate)</td></tr>
+              <tr><th>Queue</th><td><b>akya-cuda</b> (4× V100 16 GB per node), the GPU queue for standard accounts; short tests on <b>debug</b></td></tr>
+              <tr><th>Ready</th><td>Data pipeline (tested on the 7-second sample), damage generator, container recipe, Slurm job scripts, engine and measurement tools</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="panel">
+          <h2 class="label">DATA</h2>
+          <ul class="sources" id="data-sources"></ul>
+        </div>
+      </div>
+      <div class="panel">
+        <h2 class="label">TRAINING PAIRS · LIVE FROM THE PIPELINE</h2>
+        <p class="hint">Each pair: an original, well-mixed vocal and the same vocal after random damage. The model's job is to undo the damage. Both play at the same loudness: the level error is listed, not heard.</p>
+        <div class="examples" id="examples"><p class="empty">No examples yet. Build them: <code>uv run python -m vocalpilot.data.examples</code></p></div>
+      </div>
+      <div class="panel">
+        <h2 class="label">EXPERIMENTS</h2>
+        <table class="grid-table">
+          <thead><tr><th>#</th><th>Question</th><th>Compared</th></tr></thead>
+          <tbody>
+            <tr><td>E1</td><td>Does the model beat the rule-based chain?</td><td>raw · preset baseline · VocalPilot</td></tr>
+            <tr><td>E2</td><td>How much of the encoder should be fine-tuned?</td><td>frozen · partly unfrozen · LoRA · full</td></tr>
+            <tr><td>E3</td><td>Which loss teaches mixing better?</td><td>audio loss (MR-STFT + loudness) · parameter loss</td></tr>
+            <tr><td>E4</td><td>How big must the Brain be?</td><td>small · medium · large</td></tr>
+            <tr><td>E5</td><td>Which Ear hears vocals best?</td><td>CLAP · MERT</td></tr>
+            <tr><td>E6</td><td>Does it work on unseen voices and Farsi?</td><td>locked test set: own recordings, English + Farsi</td></tr>
+            <tr><td>E7</td><td>Do listeners hear the difference?</td><td>blind test, randomised order: raw · preset · VocalPilot · my own mix</td></tr>
+            <tr><td>E8</td><td>Does the Critic improve the result?</td><td>with · without the correction loop</td></tr>
+            <tr><td>E9</td><td>How does it compare to published systems?</td><td>DeepAFx-ST · Diff-MST</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <h2 class="label">TIMELINE</h2>
+        <ol class="timeline">
+          <li class="done"><b>Phase 0–1</b>Foundations, measurements, rule-based chain, beat-aware mixing</li>
+          <li class="done"><b>Website</b>Demo, studio, engine API</li>
+          <li class="now"><b>Phase 2–3</b>Data pipeline ready · TRUBA access · download data on the cluster</li>
+          <li><b>Phase 4</b>Train and fine-tune the model (8–10 weeks, TRUBA)</li>
+          <li><b>Phase 5</b>Critic agent, add-ons, app</li>
+          <li><b>Phase 6</b>Evaluation, listening test, thesis, defence (June 2027)</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>VOCALPILOT · Arshia Kamyabian · Computer Engineering, Fenerbahçe University</span>
+    <span>Supervisor: Dr. Öğr. Üyesi Cevahir Parlak</span>
+    <span class="mono">LOCAL BUILD · RUNS OFFLINE</span>
+  </footer>
+
+  <!-- The player is built by app.js from this template, once per page that needs it -->
+  <template id="player-template">
+    <div class="player">
+      <div class="player-head">
+        <h3 class="title"></h3>
+        <div class="meta mono"></div>
+      </div>
+      <canvas class="wave" height="120" aria-label="Waveform: click to jump"></canvas>
+      <div class="transport">
+        <button class="hw play" aria-label="Play">▶</button>
+        <span class="mono clock">00:00.0 / 00:00.0</span>
+        <div class="ab" role="group" aria-label="Monitor">
+          <button class="ab-raw" aria-pressed="false">RAW</button>
+          <button class="ab-vp" aria-pressed="true">VOCALPILOT</button>
+          <button class="ab-vox" aria-pressed="false">VOCALS ONLY</button>
+        </div>
+        <div class="vu-pair"><canvas class="vu" width="150" height="86"></canvas><canvas class="vu" width="150" height="86"></canvas></div>
+      </div>
+      <p class="loudness-note hint"></p>
+      <div class="chain-wrap">
+        <h4 class="label">SIGNAL CHAIN · MAIN LEAD</h4>
+        <div class="chain"></div>
+        <p class="manual"></p>
+      </div>
+      <div class="seam-grid measure">
+        <div class="cell">
+          <h4 class="label">TONAL BALANCE · MAIN LEAD</h4>
+          <div class="chart"></div>
+        </div>
+        <div class="cell">
+          <h4 class="label">MEASUREMENTS · MAIN LEAD</h4>
+          <table class="spec numbers"></table>
+        </div>
+      </div>
+      <div class="seam-grid measure">
+        <div class="cell">
+          <h4 class="label">TRACKS</h4>
+          <table class="grid-table tracks"></table>
+        </div>
+        <div class="cell">
+          <details class="log"><summary class="label">FULL PROCESS LOG</summary><ol class="steps"></ol></details>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
