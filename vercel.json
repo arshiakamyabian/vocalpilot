@@ -1,0 +1,28 @@
+{
+ "cleanUrls": false,
+ "rewrites": [
+  {
+   "source": "/api/status",
+   "destination": "/api/status.json"
+  },
+  {
+   "source": "/api/demos",
+   "destination": "/api/demos.json"
+  },
+  {
+   "source": "/api/examples",
+   "destination": "/api/examples.json"
+  }
+ ],
+ "headers": [
+  {
+   "source": "/(.*)\\.(html|js|css|json)",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-cache"
+    }
+   ]
+  }
+ ]
+}
